@@ -21,6 +21,6 @@ def crear_calificacion(id_servicio: int, data: CalificacionCrear, db: Session = 
     # aprobado por el administrador (uno pendiente o rechazado todavía no es
     # público, así que no debería recibir calificaciones).
     servicio = crud_servicio.obtener(db, id_servicio)
-    if servicio is None or servicio.estado != "aprobado":
+    if not crud_servicio.es_publico(servicio):
         raise HTTPException(status_code=404, detail="Servicio no encontrado")
     return crud_calificacion.crear(db, id_servicio, data)

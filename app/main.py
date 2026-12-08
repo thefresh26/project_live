@@ -10,7 +10,7 @@ from sqlalchemy import text
 
 from app.api.v1.router import api_router
 from app.core.config import settings
-from app.crud import crud_error_log
+from app.crud import crud_error_log, crud_modulo
 from app.db.base import Base
 from app.db.session import SessionLocal, engine
 from app.models import (  # noqa: F401
@@ -192,6 +192,8 @@ def crear_tablas():
     # No se repite si ya existen (evita duplicados en cada reinicio).
     db = SessionLocal()
     try:
+        # Roles, módulos y permisos por rol (control de acceso).
+        crud_modulo.sembrar(db)
         if db.query(Categoria).count() == 0:
             for datos in CATEGORIAS_INICIALES:
                 db.add(Categoria(**datos))

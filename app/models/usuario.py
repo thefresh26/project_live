@@ -32,4 +32,11 @@ class Usuario(Base):
     id_rol = Column(Integer, ForeignKey("rol.id"), nullable=False)
 
     rol = relationship("Rol", back_populates="usuarios")
+
+    @property
+    def modulos(self) -> list[str]:
+        """Módulos que puede usar este usuario según su rol (modulo_por_rol)."""
+        if self.rol is None:
+            return []
+        return [mpr.modulo.nombre for mpr in self.rol.modulos_por_rol if mpr.modulo is not None]
     servicios = relationship("Servicio", back_populates="usuario")

@@ -1,3 +1,5 @@
+from html import escape
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
@@ -79,7 +81,7 @@ def _enviar_correo_de_verificacion(db: Session, usuario) -> None:
             usuario.correo,
             "Confirma tu correo — Voz Profesional",
             (
-                f"<p>Hola {usuario.nombre},</p>"
+                f"<p>Hola {escape(usuario.nombre)},</p>"
                 "<p>Gracias por registrarte en Voz Profesional. Confirma que este correo es tuyo "
                 "haciendo clic en el siguiente enlace (válido por 24 horas):</p>"
                 f'<p><a href="{enlace}">{enlace}</a></p>'
@@ -146,7 +148,7 @@ def olvide_contrasena(data: SolicitarRecuperacion, db: Session = Depends(get_db)
                 usuario.correo,
                 "Restablece tu contraseña — Voz Profesional",
                 (
-                    f"<p>Hola {usuario.nombre},</p>"
+                    f"<p>Hola {escape(usuario.nombre)},</p>"
                     "<p>Pediste restablecer tu contraseña en Voz Profesional. "
                     "Este enlace es válido por 1 hora:</p>"
                     f'<p><a href="{enlace}">{enlace}</a></p>'

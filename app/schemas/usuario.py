@@ -31,6 +31,7 @@ class Usuario(BaseModel):
     id_rol: int
     correo_verificado: bool = True
     datos_pago: str | None = None
+    modulos: list[str] = []
 
     class Config:
         from_attributes = True

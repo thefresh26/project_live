@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_usuario, get_db
+from app.api.deps import get_db, requerir_modulo
+from app.crud.crud_modulo import PUBLICAR, SOLICITAR
 from app.crud import crud_denuncia_trabajador, crud_reporte_formulario, crud_servicio, crud_usuario
 from app.models.usuario import Usuario
 from app.schemas.denuncia_trabajador import DenunciaTrabajador, DenunciaTrabajadorCrear
@@ -49,7 +50,7 @@ def denunciar_trabajador(
     id_trabajador: int,
     data: DenunciaTrabajadorCrear,
     db: Session = Depends(get_db),
-    usuario: Usuario = Depends(get_current_usuario),
+    usuario: Usuario = Depends(requerir_modulo(SOLICITAR)),
 ):
     """Un cliente (o un trabajador actuando como cliente) denuncia a un
     trabajador. Va a una bandeja del admin separada de los reportes de
@@ -73,7 +74,7 @@ def reportar_error_formulario(
     id_servicio: int,
     data: ReporteFormularioCrear,
     db: Session = Depends(get_db),
-    usuario: Usuario = Depends(get_current_usuario),
+    usuario: Usuario = Depends(requerir_modulo(PUBLICAR)),
 ):
     """Solo el dueño del formulario puede reportar un error en él."""
     servicio = crud_servicio.obtener(db, id_servicio)

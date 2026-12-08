@@ -8,6 +8,7 @@ from app.crud import (
     crud_calificacion,
     crud_denuncia_trabajador,
     crud_error_log,
+    crud_modulo,
     crud_reporte_formulario,
     crud_servicio,
     crud_solicitud,
@@ -355,3 +356,13 @@ def marcar_todos_los_errores_vistos(
     _admin: Usuario = Depends(requerir_administrador),
 ):
     crud_error_log.marcar_todos_vistos(db)
+
+
+@router.get("/roles")
+def listar_roles_y_modulos(
+    db: Session = Depends(get_db),
+    _admin: Usuario = Depends(requerir_administrador),
+):
+    """Matriz de control de acceso: cada rol con los módulos que tiene
+    asignados en la tabla modulo_por_rol."""
+    return crud_modulo.matriz(db)

@@ -13,6 +13,8 @@ Puedes borrar esta cuenta después desde /admin o volviendo a correr este
 mismo script no cambia nada grave: solo crea/reinicia esa cuenta de prueba.
 """
 
+import os
+
 from app.core.security import hash_password
 from app.db.session import SessionLocal
 from app.models import calificacion, categoria, modulo, modulo_por_rol, servicio  # noqa: F401
@@ -20,7 +22,9 @@ from app.models.rol import Rol
 from app.models.usuario import Usuario
 
 CORREO = "prueba.claude.admin@example.com"
-CONTRASENA = "PruebaAdminSegura2026!"
+# La contraseña ya no va escrita aquí (el repo es público): ponla en el .env
+# como ADMIN_PRUEBA_CONTRASENA antes de correr el script.
+CONTRASENA = os.environ["ADMIN_PRUEBA_CONTRASENA"]
 
 
 def main():
@@ -51,6 +55,7 @@ def main():
                 ciudad="Barranquilla",
                 direccion="N/A",
                 activo=True,
+                correo_verificado=True,
                 id_rol=rol_admin.id,
             )
             db.add(usuario)

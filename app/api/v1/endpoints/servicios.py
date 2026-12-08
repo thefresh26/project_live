@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_usuario, get_db
+from app.api.deps import get_current_usuario, get_db, requerir_modulo
+from app.crud.crud_modulo import PUBLICAR
 from app.core.uploads import guardar_foto_perfil
 from app.crud import crud_calificacion, crud_categoria, crud_servicio
 from app.models.servicio import Servicio
@@ -55,7 +56,7 @@ def mis_servicios(
 @router.get("/{id_servicio}", response_model=ServicioConCategoria)
 def obtener_servicio(id_servicio: int, db: Session = Depends(get_db)):
     servicio = crud_servicio.obtener(db, id_servicio)
-    if servicio is None:
+    if not crud_servicio.es_publico(servicio):
         raise HTTPException(status_code=404, detail="Servicio no encontrado")
     return _a_servicio_con_categoria(db, servicio)
 
@@ -69,7 +70,7 @@ async def crear_servicio(
     disponibilidad: str | None = Form(None),
     foto: UploadFile | None = File(None),
     db: Session = Depends(get_db),
-    usuario: Usuario = Depends(get_current_usuario),
+    usuario: Usuario = Depends(requerir_modulo(PUBLICAR)),
 ):
     try:
         data = ServicioCrear(

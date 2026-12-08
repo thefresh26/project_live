@@ -24,6 +24,7 @@ from app.models import (  # noqa: F401
     denuncia_trabajador,
     modulo,
     modulo_por_rol,
+    pago,
     reporte_formulario,
 )
 from app.models.calificacion import Calificacion
@@ -142,6 +143,7 @@ def main():
                 foto_url=None,
                 id_rol=rol_trabajador.id,
                 activo=True,
+                correo_verificado=True,
             )
             db.add(usuario)
             db.flush()
@@ -185,6 +187,7 @@ def main():
                 foto_url=None,
                 id_rol=rol_cliente.id,
                 activo=True,
+                correo_verificado=True,
             )
             db.add(usuario)
             db.flush()

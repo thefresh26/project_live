@@ -1,7 +1,10 @@
+from html import escape
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_usuario, get_db
+from app.api.deps import get_current_usuario, get_db, requerir_modulo
+from app.crud.crud_modulo import GESTIONAR, SOLICITAR
 from app.core.config import settings
 from app.core.email import enviar_correo
 from app.crud import crud_error_log, crud_pago, crud_servicio, crud_solicitud
@@ -25,11 +28,11 @@ def _enviar_correo_nueva_solicitud(db: Session, solicitud) -> None:
             trabajador.correo,
             "Nueva solicitud de servicio — Voz Profesional",
             (
-                f"<p>Hola {trabajador.nombre},</p>"
-                f"<p><strong>{solicitud.cliente.nombre} {solicitud.cliente.apellido}</strong> "
-                f"solicitó tu servicio \"{solicitud.servicio.titulo}\".</p>"
-                + (f"<p>Mensaje: \"{solicitud.mensaje}\"</p>" if solicitud.mensaje else "")
-                + f"<p>Contacto: {solicitud.cliente.correo} · {solicitud.cliente.celular}</p>"
+                f"<p>Hola {escape(trabajador.nombre)},</p>"
+                f"<p><strong>{escape(solicitud.cliente.nombre)} {escape(solicitud.cliente.apellido)}</strong> "
+                f"solicitó tu servicio \"{escape(solicitud.servicio.titulo)}\".</p>"
+                + (f"<p>Mensaje: \"{escape(solicitud.mensaje)}\"</p>" if solicitud.mensaje else "")
+                + f"<p>Contacto: {escape(solicitud.cliente.correo)} · {escape(solicitud.cliente.celular)}</p>"
                 f'<p>Entra a <a href="{enlace}">tu cuenta</a> para responderle.</p>'
             ),
         )
@@ -57,9 +60,9 @@ def _enviar_correo_solicitud_atendida(db: Session, solicitud) -> None:
             solicitud.cliente.correo,
             "Tu solicitud fue atendida — Voz Profesional",
             (
-                f"<p>Hola {solicitud.cliente.nombre},</p>"
-                f"<p><strong>{trabajador.nombre} {trabajador.apellido}</strong> ya vio tu solicitud "
-                f"para \"{solicitud.servicio.titulo}\" y se va a poner en contacto contigo pronto.</p>"
+                f"<p>Hola {escape(solicitud.cliente.nombre)},</p>"
+                f"<p><strong>{escape(trabajador.nombre)} {escape(trabajador.apellido)}</strong> ya vio tu solicitud "
+                f"para \"{escape(solicitud.servicio.titulo)}\" y se va a poner en contacto contigo pronto.</p>"
                 f'<p>Puedes ver el estado en <a href="{enlace}">tu cuenta</a>.</p>'
             ),
         )
@@ -105,13 +108,13 @@ def solicitar_servicio(
     id_servicio: int,
     data: SolicitudCrear,
     db: Session = Depends(get_db),
-    usuario: Usuario = Depends(get_current_usuario),
+    usuario: Usuario = Depends(requerir_modulo(SOLICITAR)),
 ):
     """Cualquier usuario logueado (Cliente o Trabajador actuando como
     cliente) puede solicitar un servicio aprobado. El trabajador dueño ve
     los datos de contacto de quien lo solicita en su panel."""
     servicio = crud_servicio.obtener(db, id_servicio)
-    if servicio is None or servicio.estado != "aprobado":
+    if not crud_servicio.es_publico(servicio):
         raise HTTPException(status_code=404, detail="Servicio no encontrado")
     if servicio.id_usuario == usuario.id:
         raise HTTPException(status_code=400, detail="No puedes solicitar tu propio servicio")
@@ -146,7 +149,7 @@ def mis_solicitudes_hechas(
 def atender_solicitud(
     id_solicitud: int,
     db: Session = Depends(get_db),
-    usuario: Usuario = Depends(get_current_usuario),
+    usuario: Usuario = Depends(requerir_modulo(GESTIONAR)),
 ):
     solicitud = crud_solicitud.obtener(db, id_solicitud)
     if solicitud is None:
@@ -162,7 +165,7 @@ def atender_solicitud(
 def completar_solicitud(
     id_solicitud: int,
     db: Session = Depends(get_db),
-    usuario: Usuario = Depends(get_current_usuario),
+    usuario: Usuario = Depends(requerir_modulo(GESTIONAR)),
 ):
     """El trabajador confirma que ya hizo el trabajo. Esto crea el cobro
     (Pago) por el precio_desde del servicio; el trabajador no puede elegir
@@ -175,6 +178,11 @@ def completar_solicitud(
         raise HTTPException(status_code=403, detail="Esta solicitud no es tuya")
     if solicitud.completada:
         raise HTTPException(status_code=400, detail="Esta solicitud ya fue marcada como completada")
+    if not solicitud.servicio.precio_desde:
+        raise HTTPException(
+            status_code=400,
+            detail="Tu servicio no tiene precio definido; no se puede generar el cobro.",
+        )
 
     solicitud = crud_solicitud.marcar_completada(db, solicitud)
 
@@ -190,7 +198,7 @@ def completar_solicitud(
 def reportar_pago(
     id_solicitud: int,
     db: Session = Depends(get_db),
-    usuario: Usuario = Depends(get_current_usuario),
+    usuario: Usuario = Depends(requerir_modulo(SOLICITAR)),
 ):
     """El cliente marca que ya le transfirió al trabajador. Todavía falta
     que el trabajador confirme que de verdad le llegó (ver
@@ -215,7 +223,7 @@ def reportar_pago(
 def confirmar_pago(
     id_solicitud: int,
     db: Session = Depends(get_db),
-    usuario: Usuario = Depends(get_current_usuario),
+    usuario: Usuario = Depends(requerir_modulo(GESTIONAR)),
 ):
     """El trabajador confirma que el dinero ya le llegó a su Nequi/cuenta."""
     solicitud = crud_solicitud.obtener(db, id_solicitud)

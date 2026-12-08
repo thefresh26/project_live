@@ -19,6 +19,8 @@ muestra lo que escribes).
 
 import getpass
 
+from sqlalchemy import func
+
 from app.core.security import hash_password
 from app.db.session import SessionLocal
 from app.models import calificacion, categoria, modulo, modulo_por_rol, servicio  # noqa: F401
@@ -53,7 +55,7 @@ def main():
         rol_admin = obtener_o_crear_rol_administrador(db)
 
         correo = input("Correo del administrador: ").strip()
-        usuario = db.query(Usuario).filter(Usuario.correo == correo).first()
+        usuario = db.query(Usuario).filter(func.lower(Usuario.correo) == correo.lower()).first()
 
         if usuario:
             usuario.id_rol = rol_admin.id
@@ -90,6 +92,7 @@ def main():
             ciudad=ciudad,
             direccion=direccion,
             activo=True,
+            correo_verificado=True,
             id_rol=rol_admin.id,
         )
         db.add(usuario)

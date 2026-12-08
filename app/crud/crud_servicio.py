@@ -27,6 +27,18 @@ def listar_activos(db: Session, id_categoria: int | None = None) -> list[Servici
     return consulta.order_by(Servicio.creado_en.desc()).all()
 
 
+def es_publico(servicio: Servicio | None) -> bool:
+    """Mismo criterio que listar_activos: aprobado, activo y con dueño activo.
+    Se usa para no mostrar, solicitar ni calificar formularios que no son públicos."""
+    return (
+        servicio is not None
+        and servicio.estado == "aprobado"
+        and servicio.activo
+        and servicio.usuario is not None
+        and servicio.usuario.activo
+    )
+
+
 def obtener(db: Session, id_servicio: int) -> Servicio | None:
     return (
         db.query(Servicio)
